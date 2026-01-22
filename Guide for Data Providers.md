@@ -158,7 +158,7 @@ agridata ->> agridata: Check if currently valid consent for <br>producer burs/ui
 alt Consent not available
   agridata ->> dataConsumer: Return forbidden
 else Consent available
-  agridata ->> dataConsumer: Return data product for TVD number
+  agridata ->> dataConsumer: Return data product
 end
 ```
 
