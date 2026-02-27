@@ -1,5 +1,3 @@
-# Guide for Data Consumers
-
 As a data consumer, you discover data products, request access, collect producer consents, and query the
 agridata.ch data transfer API. Payloads are returned unchanged from the data provider.
 

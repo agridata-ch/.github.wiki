@@ -1,5 +1,3 @@
-# Guide for Data Providers
-
 As a data provider, you publish versioned data products behind your own API. agridata.ch acts as a broker and
 authorization layer between data consumers and your services.
 
