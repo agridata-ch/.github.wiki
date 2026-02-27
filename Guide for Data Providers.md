@@ -1,261 +1,464 @@
-As a data provider, you publish versioned data products behind your own API. agridata.ch acts as a broker and 
+# Guide for Data Providers
+
+As a data provider, you publish versioned data products behind your own API. agridata.ch acts as a broker and
 authorization layer between data consumers and your services.
 
-- agridata.ch verifies data requests and producer consents before a consumer receives data.
+- agridata.ch verifies data requests and producer consents before any consumer receives data.
 - agridata.ch does not store, wrap, filter, or transform your payloads. Payloads are forwarded as-is.
+
+---
 
 ## Prerequisites & Onboarding
 
-> ℹ️ Info:  
-> If your organization is interested in an onboarding to agridata.ch, please 
-> contact us via the [contact form](https://www.agridata.ch/cms/contact). 
+> ℹ️ If your organization is interested in an onboarding to agridata.ch, please
+> contact us via the [contact form](https://www.agridata.ch/cms/contact).
 
-- Agate account (required): Agate is the identity provider used by agridata.ch participants. Register your 
-organisation and service in Agate.
-- Technical service account: Expose your API for machine-to-machine access. Configure audience, scopes, and trust 
-for agridata.ch.
-- Product registration: For each data product, provide name, description, transfer mode (see below), required 
-parameters, and schema documentation.
+Before your first product is available through agridata.ch:
 
-## Product & API design
+1. **Agate account:** Agate is the identity provider used by all agridata.ch participants. Register your organization and service in Agate.
+2. **Technical service account:** Configure your API for machine-to-machine access from agridata.ch. This includes setting up audience, scopes, and trust so that agridata.ch can call your API using a JWT.
+3. **Product registration:** Work with the agridata.ch team to register your data products (see [Product Registration](#product-registration) below).
 
-- Versioned REST API: Provide one stable, documented endpoint per product version (or a clear parameterisation per 
-product). Keep older versions available during migration windows.
-- Choose transfer mode: A product must define how it is transfered (see transfer modes below).
-- Schema transparency: Publish an OpenAPI spec, JSON Schema, or an equivalent field list (types, units, enumerations).
+---
 
-## Identity, authorization & token exchange
+## Data Transfer Modes
 
-- How calls reach you: A consumer calls agridata.ch with an Agate-issued access token. If the data request and 
-consents are valid, agridata.ch performs a token exchange and calls your API.
-- What you receive: Your API receives a JWT intended for your audience (your API). It indicates that agridata.ch is 
-acting on behalf of an authenticated consumer.
+Each data product must be configured with exactly one **data transfer mode**. The mode determines:
 
-## Contract & consent enforcement
+- what query parameters consumers must supply,
+- when and how agridata.ch enforces authorization, and
+- what your API must implement.
 
-agridata.ch enforces access based on two independent conditions:
+There are currently four available data transfer modes, with two more planned:
 
-- Valid data request (contract): A signed agreement between consumer and provider defining products and purpose.
-- Valid producer consent: A producer’s permission linked to a specific data request.
+| Mode                               | Status    | Consumer must supply | Authorization strategy                                       |
+|------------------------------------|-----------|----------------------|--------------------------------------------------------------|
+| `UID_BASED_PRE_VALIDATION`         | Available | `uid`                | Consent always verified before your API is called            |
+| `UID_BASED_POST_VALIDATION`        | Available | `uid`                | Consent verified before or after, depending on token         |
+| `BUR_BASED_POST_VALIDATION`        | Available | `bur`                | Consent verified before or after, depending on token         |
+| `UNBOUND_POST_VALIDATION`          | Available | _(none required)_    | Your API declares producers; consent verified on return path |
+| `BUR_BASED_PRE_VALIDATION`         | Planned   | `bur`                | Consent always verified before your API is called            |
+| `UID_AND_BUR_BASED_PRE_VALIDATION` | Planned   | `uid` and `bur`      | Consent always verified before your API is called            |
 
-If either condition is missing, agridata.ch blocks access.
+---
 
-# Transfer Modes
+### `UID_BASED_PRE_VALIDATION`
 
-Each data product must be configured with exactly one transfer mode. The chosen mode is binding for all requests to 
-that product.
+**When to choose this mode:** Your product returns data for a single producer identified by UID, and you rely on agridata.ch to confirm that the consumer is authorized before your API is called.
 
-The mode defines when and on what basis agridata.ch performs authorization, and what a data provider must implement.
+**How it works:**
 
-## Mode: Direct UID check
-
-Purpose: For products that are requested with a specific producer UID.
-
-Request parameters evaluated by agridata.ch (additional parameters may be included and will be forwarded to the 
-provider without validation): 
-
-- `productId` (required)
-- `uid` (required, Producer UID)
-
-Behaviour:
-1. agridata.ch checks consent before calling your API.
-2. Your API receives the request including `uid` and returns the product data for that UID.
+1. The consumer sends a request including the producer's UID.
+2. agridata.ch resolves the consumer's UID from their Agate token (required — the request is rejected if absent).
+3. agridata.ch verifies that the consumer has an active data request for the product and that the producer has granted consent.
+4. Only if all checks pass does agridata.ch forward the request to your API.
 
 ```mermaid
 sequenceDiagram
 autonumber
-participant dataConsumer as Data Consumer
-participant agridata as agridata.ch
-participant dataProvider as Data Provider
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
 
-dataConsumer ->> agridata: Request data product
-Note over dataConsumer,agridata: Parameters: productId, producer uid
-agridata ->> agridata: Check if valid data request between<br>consumer and provider exists
-agridata ->> agridata: Check if consent of producer<br>uid is available
-alt Consent not available
-  agridata ->> dataConsumer: Return forbidden
-else Consent available
-  agridata ->> dataProvider: Request data product
-  Note over agridata,dataProvider: Parameters: productId, producer uid
-  dataProvider ->> agridata: Return data product
-  agridata ->> dataConsumer: Return data product
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?uid=...
+A->>A: Resolve consumer UID from token (required)
+A->>A: Verify data request and consent for uid
+
+alt Not authorized
+  A->>C: HTTP 403 Forbidden
+else Authorized
+  A->>P: Forward request
+  P->>A: Response
+  A->>C: Response
 end
 ```
 
-## Mode: Direct BUR check
+**Headers your API receives from agridata.ch:**
 
-> ℹ️ Info:  This mode is under active development and not yet available for productive use.
+| Header                             | Always present | Description                   |
+|------------------------------------|----------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
 
-Purpose: For products that are requested with a specific producer BUR.
+**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
 
-Request parameters evaluated by agridata.ch (additional parameters may be included and will be forwarded to the 
-provider without validation): 
+---
 
-- `productId` (required)
-- `bur` (required)
-- `date` or `dateFrom` (optional; used for historical data)
+### `UID_BASED_POST_VALIDATION`
 
-Behaviour:
-1. agridata.ch checks consent before calling your API.
-2. Your API receives the request including `bur` (and optionally `date` / `dateFrom`) and returns the product data 
-for that BUR.
+**When to choose this mode:** Your product returns data for a single producer identified by UID, and you manage your own organizational directory where Agate users are linked to company UIDs. Because the UID is stored in your system — not in Agate — it does not appear in the consumer's Agate token. Your API receives the Agate login ID, looks up the UID in your directory, and returns it to agridata.ch so that consent can be verified.
+
+> If the consumer's Agate token happens to contain a UID (e.g. because Agate does carry it for some users), agridata.ch will verify consent before calling your API, and your API does not need to return the `AGRIDATA-CONSUMER-UID` header.
+
+**How it works:**
+
+*When the consumer UID is present in the Agate token:*
+
+1. agridata.ch verifies the data request and producer consent upfront.
+2. agridata.ch forwards the request to your API with the consumer UID already known.
+3. No special response headers needed.
+
+*When the consumer UID is absent from the Agate token:*
+
+1. agridata.ch forwards the request to your API immediately (without upfront consent check).
+2. Your API resolves the consumer UID from `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` using your own directory.
+3. Your API returns the resolved UID in the `AGRIDATA-CONSUMER-UID` response header.
+4. agridata.ch reads that header and verifies the data request and producer consent.
+5. If consent is missing, the response is blocked before it reaches the consumer.
 
 ```mermaid
 sequenceDiagram
 autonumber
-participant dataConsumer as Data Consumer
-participant agridata as agridata.ch
-participant dataProvider as Data Provider
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
 
-dataConsumer ->> agridata: Request data product
-Note over dataConsumer,agridata: Parameters: productId, producer bur, date/dateFrom, ...
-agridata ->> agridata: Check if valid data request between <br> consumer and provider exists
-agridata ->> agridata: Check if currently valid consent for <br>producer bur is available where <br> validFrom of the uid-bur relation<br>is <= date/dateFrom of the request
-alt Consent not available
-  agridata ->> dataConsumer: Return forbidden
-else Consent available
-  agridata ->> dataProvider: Request data product
-  Note over agridata,dataProvider: Parameters: productId, producer bur, date/dateFrom, ...
-  dataProvider ->> agridata: Return data product
-  agridata ->> dataConsumer: Return data product
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?uid=...
+
+alt Consumer UID present in token
+  A->>A: Verify data request and consent
+  alt Not authorized
+    A->>C: HTTP 403 Forbidden
+  else Authorized
+    A->>P: Forward request (AGRIDATA-CONSUMER-UID included)
+    P->>A: Response
+    A->>C: Response
+  end
+else Consumer UID absent from token
+  A->>P: Forward request (AGRIDATA-CONSUMER-UID absent)
+  P->>P: Look up consumer UID via AGRIDATA-CONSUMER-AGATE-LOGIN-ID
+  P->>A: Response (includes AGRIDATA-CONSUMER-UID header)
+  A->>A: Verify data request and consent
+  alt Not authorized
+    A->>C: HTTP 403 Forbidden
+  else Authorized
+    A->>C: Response
+  end
 end
 ```
 
-## Mode: Return-path check without consent context
+**Headers your API receives from agridata.ch:**
 
-> ℹ️ Info:  This mode is under active development and not yet available for productive use.
+| Header                             | Always present           | Description                   |
+|------------------------------------|--------------------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | Only if known from token | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓                        | The consumer's Agate login ID |
 
-Purpose: For products that are requested without a producer UID/BUR and the provider can build the response 
-without knowing the current consent state.
+**Headers your API must return:**
 
-Request parameters evaluated by agridata.ch (additional parameters may be included and will be forwarded to the 
-provider without validation): 
+| Header                  | When required                                                   | Format | Description                                                                          |
+|-------------------------|-----------------------------------------------------------------|--------|--------------------------------------------------------------------------------------|
+| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String | The consumer's company UID, resolved via your own directory using the Agate login ID |
 
-- `productId` (required)
-- `date` or `dateFrom` (optional)
+---
 
-Behaviour:
-1. agridata.ch calls your API first.
-2. Your response must declare all UID/BURs contained in the payload via a response header.
-3. agridata.ch authorizes the response on the way back using the declared response header.
-4. If any declared UID/BUR is not permitted, the entire response is blocked.
+### `BUR_BASED_POST_VALIDATION`
+
+**When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR. The same logic applies for consumer UID resolution as in `UID_BASED_POST_VALIDATION`.
+
+In addition to consent validity, agridata.ch checks that the UID–BUR relationship was valid at the requested date. If an operator change occurred within the queried period, the BUR is treated as not permitted. This prevents accidental disclosure of data across operator changes.
+
+**Consumer query parameters for this mode:**
+
+- `bur` (required) — the producer's BUR
+- `date` (optional) — point-in-time reference for historical queries (ISO 8601, e.g. `2024-01-15`); defaults to today
+- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
+- additional product-specific parameters
+
+**How it works:** Same two-path structure as `UID_BASED_POST_VALIDATION`, but using `bur` instead of `uid`. When verifying consent, agridata.ch additionally checks that the UID–BUR relation was valid at the `date` or `dateFrom` in the request.
 
 ```mermaid
 sequenceDiagram
 autonumber
-participant dataConsumer as Data Consumer
-participant agridata as agridata.ch
-participant dataProvider as Data Provider
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
 
-dataConsumer ->> agridata: Request data product
-Note over dataConsumer,agridata: Parameters: productId, date/dateFrom, ...
-agridata ->> agridata: Check if valid data request between<br>consumer and provider exists
-agridata ->> dataProvider: Request data product
-Note over agridata,dataProvider: Parameters: productId, date/dateFrom, ...
-dataProvider ->> agridata: Return data product
-Note over dataProvider,agridata: Response must contain corresponding <br> bur/uid numbers as HTTP headers
-agridata ->> agridata: Check if currently valid consent for <br>producer burs/uids are available where <br> validFrom of the uid-bur relation<br>is <= date/dateFrom of the request
-alt Consent not available
-  agridata ->> dataConsumer: Return forbidden
-else Consent available
-  agridata ->> dataConsumer: Return data product
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?bur=...&date=...
+
+alt Consumer UID present in token
+  A->>A: Verify data request and consent<br/>(checks UID-BUR relation at requested date)
+  alt Not authorized
+    A->>C: HTTP 403 Forbidden
+  else Authorized
+    A->>P: Forward request (AGRIDATA-CONSUMER-UID included)
+    P->>A: Response
+    A->>C: Response
+  end
+else Consumer UID absent from token
+  A->>P: Forward request (AGRIDATA-CONSUMER-UID absent)
+  P->>P: Look up consumer UID via AGRIDATA-CONSUMER-AGATE-LOGIN-ID
+  P->>A: Response (includes AGRIDATA-CONSUMER-UID header)
+  A->>A: Verify data request and consent<br/>(checks UID-BUR relation at requested date)
+  alt Not authorized
+    A->>C: HTTP 403 Forbidden
+  else Authorized
+    A->>C: Response
+  end
 end
 ```
 
-## Mode: Return-path check with consent context
+**Headers your API receives from agridata.ch:**
 
-> ℹ️ Info:  This mode is under active development and not yet available for productive use.
+| Header                             | Always present           | Description                   |
+|------------------------------------|--------------------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | Only if known from token | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓                        | The consumer's Agate login ID |
 
-Purpose: For products that are requested without a producer UID/BUR and the provider needs the consent state to 
-prepare the response.
+**Headers your API must return:**
 
-Request parameters evaluated by agridata.ch (additional parameters may be included and will be forwarded to the 
-provider without validation): 
+| Header                  | When required                                                   | Format | Description                                                                          |
+|-------------------------|-----------------------------------------------------------------|--------|--------------------------------------------------------------------------------------|
+| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String | The consumer's company UID, resolved via your own directory using the Agate login ID |
 
-- `productId` (required)
+---
 
-Behaviour:
-1. Before calling your API, agridata.ch computes the permitted UID/BUR list for the request.
-2. agridata.ch generates a `traceId` representing this “consent context” and stores the permitted UID/BUR list.
-3. agridata.ch calls your API and includes the `traceId`.
-4. Your API retrieves the permitted UID/BUR list from agridata.ch using the `traceId` (endpoint details are provided 
-during onboarding).
-5. Your API builds the response based on the permitted UID/BUR list only.
-6. Your response must declare all UID/BURs contained in the payload via a response header.
-7. agridata.ch verifies that all declared UID/BURs are within the permitted list.
+### `UNBOUND_POST_VALIDATION`
+
+**When to choose this mode:** Your product returns data for multiple producers in a single response, and neither the consumer nor agridata.ch knows the producer identifiers upfront. Your API determines which producers are included in the response, and declares them in response headers. agridata.ch then verifies consent for every declared producer before passing the response to the consumer.
+
+> If any declared producer lacks valid consent, the **entire response is blocked**. It is your responsibility to ensure that the UID/BUR lists in the response headers exactly match the producers in the payload.
+
+**Consumer query parameters for this mode:**
+
+- `date` (optional) — reference date for historical queries; defaults to today
+- `dateFrom` (optional) — start date for historical range queries; defaults to today
+- additional product-specific parameters
+- no `uid` or `bur` parameter
+
+**How it works:**
+
+1. If the consumer's UID is in the Agate token: agridata.ch verifies the data request before calling your API.
+2. agridata.ch forwards the request to your API.
+3. Your API returns the response, declaring all included producer UIDs and BURs in response headers.
+4. If the consumer's UID was absent from the token: agridata.ch reads `AGRIDATA-CONSUMER-UID` from your response and verifies the data request.
+5. agridata.ch verifies consent for all declared producers.
+6. If all producers are authorized, the response is forwarded to the consumer.
 
 ```mermaid
 sequenceDiagram
 autonumber
-participant dataConsumer as Data Consumer
-participant agridata as agridata.ch
-participant dataProvider as Data Provider
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
 
-dataConsumer ->> agridata: Request data product
-Note over dataConsumer,agridata: Parameters: productId, date/dateFrom, ...
-agridata ->> agridata: Check if valid data request between<br>consumer and provider exists
-agridata ->> agridata: Load all currently active uid-bur consent combinations <br> for this data consumer and product where the validFrom<br> of the relation is <= the date/fromDate of the request
-agridata ->> agridata: Generate traceId and save list of permitted <br> uid/bur numbers with traceId as key
-agridata ->> dataProvider: Request data product
-Note over agridata,dataProvider: Parameters: traceId, productId, date/dateFrom, ...
-dataProvider ->> agridata: Request permitted uid/bur numbers
-Note over agridata,dataProvider: Parameters: traceId
-agridata ->> agridata: Load list of permitted uid/bur numbers
-agridata ->> dataProvider: Return permitted uid/bur numbers
-dataProvider ->> dataProvider: Build response based on <br> the permitted uid/bur numbers
-dataProvider ->> agridata: Return data product
-Note over dataProvider,agridata: Response must contain corresponding <br> uid/bur numbers as HTTP headers
-agridata ->> agridata: Load list of permitted uid/bur numbers
-agridata ->> agridata: Verify that only permitted <br> uid/bur numbers are in the response
-alt Forbidden uid/bur number(s) in response
-  agridata ->> dataConsumer: Return “forbidden”
-else Only permitted uid/bur numbers in response
-  agridata ->> dataConsumer: Return delta
+C->>A: GET /api/data-transfer/v2/product/{productId}/data
+
+opt Consumer UID in token
+  A->>A: Verify data request
+end
+
+A->>P: Forward request
+P->>A: Response
+Note over P,A: AGRIDATA-RESPONSE-PRODUCER-UIDS and/or<br/>AGRIDATA-RESPONSE-PRODUCER-BURS headers required<br/>(+ AGRIDATA-CONSUMER-UID if consumer UID was absent)
+
+opt Consumer UID absent from token
+  A->>A: Read AGRIDATA-CONSUMER-UID, verify data request
+end
+
+A->>A: Verify consent for all declared producers
+
+alt Any producer not authorized
+  A->>C: HTTP 403 Forbidden
+else All authorized
+  A->>C: Response
 end
 ```
 
-# Operator changes (Producer UID ↔ BUR relations)
+**Headers your API receives from agridata.ch:**
 
-In agricultural contexts, a BUR can be operated by different Producer UIDs over time. 
-agridata.ch assumes that a BUR-based request typically returns the current data for that BUR. Therefore, 
-authorization is evaluated against the current operator (current Producer UID) of the requested BUR.
+| Header                             | Always present           | Description                   |
+|------------------------------------|--------------------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | Only if known from token | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓                        | The consumer's Agate login ID |
 
-To support historical queries, agridata.ch allows the following optional request parameters:
+**Headers your API must return:**
 
-- `date`: point-in-time query in the past
-- `dateFrom`: start date of a historical range query in the past
+| Header                            | When required                                                   | Format                | Description                                                                                 |
+|-----------------------------------|-----------------------------------------------------------------|-----------------------|---------------------------------------------------------------------------------------------|
+| `AGRIDATA-RESPONSE-PRODUCER-UIDS` | Always (may be empty array)                                     | JSON array of strings | All producer UIDs whose data is in the response. Example: `["CHE123456789","CHE987654321"]` |
+| `AGRIDATA-RESPONSE-PRODUCER-BURS` | Always (may be empty array)                                     | JSON array of strings | All producer BURs whose data is in the response. Example: `["123456","789012"]`             |
+| `AGRIDATA-CONSUMER-UID`           | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String                | The consumer's company UID, resolved via your own directory                                 |
 
-When a historical time reference is provided, agridata.ch applies a conservative rule for security and simplicity: 
-a request is only considered eligible if the referenced time period does not span an operator change. In other words,
- agridata.ch verifies that the BUR was operated by the same Producer UID throughout the relevant period. If an 
- operator change occurred within the requested time range, the BUR is treated as not permitted for that request. 
- This prevents accidental disclosure across operator changes.
+> At least one of `AGRIDATA-RESPONSE-PRODUCER-UIDS` or `AGRIDATA-RESPONSE-PRODUCER-BURS` must be non-empty. If both are empty arrays, agridata.ch treats the response as invalid.
 
-# Data protection responsibilities
+---
 
-agridata.ch and the data provider jointly ensure that consumers receive only data for which valid producer consent 
-exists.
+### `BUR_BASED_PRE_VALIDATION` _(planned)_
 
-## Modes: Direct UID check / Direct BUR check
-- agridata.ch ensures only authorized requests are forwarded to the provider.
-- Data provider ensures the response contains only the requested data (for the given UID or BUR).
+> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
 
-## Mode: Return-path check without consent context
-- Data provider must declare the correct UID/BUR list in the response header.
-- agridata.ch verifies authorization based on that list before returning the response.
+**When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR, and you want agridata.ch to fully verify authorization before your API is called — without requiring your API to resolve the consumer UID.
 
-## Mode: Return-path check with consent context
-- agridata.ch provides the provider with the permitted UID/BUR list for a request.
-- Data provider must:
-  - use only the permitted UID/BURs to build the response,
-  - declare all contained UID/BURs in the response header.
-- agridata.ch verifies that all declared UID/BURs are permitted before returning the response.
+This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent checks, including the UID–BUR relationship validity at the requested date, are performed upfront.
 
-# 6 Technical limitations
+**Consumer query parameters for this mode:**
 
-For the return-path modes (with or without consent context), the declared UID/BUR list is transported via an HTTP 
-response header.
+- `bur` (required) — the producer's BUR
+- `date` (optional) — point-in-time reference for historical queries (ISO 8601); defaults to today
+- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
+- additional product-specific parameters
+
+**How it works:**
+
+1. The consumer sends a request including the producer's BUR.
+2. agridata.ch resolves the consumer's UID from their Agate token (required).
+3. agridata.ch verifies the data request and that the producer's consent was valid at the requested date.
+4. Only if all checks pass does agridata.ch forward the request to your API.
+
+**Headers your API receives from agridata.ch:**
+
+| Header                             | Always present | Description                   |
+|------------------------------------|----------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
+
+**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
+
+---
+
+### `UID_AND_BUR_BASED_PRE_VALIDATION` _(planned)_
+
+> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
+
+**When to choose this mode:** Your product requires both a producer UID and a BUR in every request — for example, when you need to verify that the consumer is requesting data for a BUR that is associated with the given UID. All authorization is verified by agridata.ch before your API is called.
+
+**Consumer query parameters for this mode:**
+
+- `uid` (required) — the producer's company UID
+- `bur` (required) — the producer's BUR
+- additional product-specific parameters
+
+**How it works:**
+
+1. The consumer sends a request including both the producer's UID and BUR.
+2. agridata.ch resolves the consumer's UID from their Agate token (required).
+3. agridata.ch verifies the data request and that the producer has granted consent, checking both the UID and the BUR.
+4. Only if all checks pass does agridata.ch forward the request to your API.
+
+**Headers your API receives from agridata.ch:**
+
+| Header                             | Always present | Description                   |
+|------------------------------------|----------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
+
+**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
+
+---
+
+## Product Registration
+
+Product registration is currently done in collaboration with the agridata.ch team. Contact us via the
+[contact form](https://www.agridata.ch/cms/contact) to start the registration process.
+
+> A self-service registration via the agridata.ch web application is planned for the future.
+
+To register a product, you need to provide the following information:
+
+### 1. Product description
+
+Describe your product for two different target groups:
+
+- **For data producers (plain language):** A non-technical explanation of what data the product contains. Producers need this to make an informed consent decision.
+- **For developers (technical):** A detailed API specification — ideally an OpenAPI spec — including all fields, types, units, enumerations, and versioning.
+
+The product name and description support multiple languages (German, French, Italian, English).
+
+### 2. Data transfer mode
+
+Choose one of the four data transfer modes described above. The mode is binding for all requests to this product.
+Refer to the [Data Transfer Modes](#data-transfer-modes) section to decide which mode fits your product.
+
+### 3. API endpoint
+
+Provide the URL and HTTP method of the endpoint in your API that agridata.ch should call.
+
+### 4. Parameters
+
+Define the full set of parameters for your product:
+
+**Required parameters** are a combination of:
+- Mode-required parameters (determined by the data transfer mode, e.g. `uid` for UID-based modes, `bur` for BUR-based modes)
+- Parameters you define that appear as `{{placeholders}}` in your path template or request body template — agridata.ch validates that these are present in every request
+
+**Optional parameters** are any additional parameters your API accepts. agridata.ch forwards them to your API without validation.
+
+Document all required and optional parameters with their name, type, and description. This documentation is shown to data consumers.
+
+### 5. Path template
+
+Provide the path relative to your API base URL, using `{{parameterName}}` placeholders for any parameters that should be substituted into the URL path.
+
+Example:
+```
+/farms/{{bur}}/animals
+```
+
+Any query parameters that are not consumed by path placeholders or the body template are automatically appended to the URL as query parameters by agridata.ch.
+
+### 6. Request body template (POST only)
+
+If your endpoint uses `POST`, provide a JSON body template with `{{parameterName}}` placeholders for request parameters.
+
+Example:
+```json
+{
+  "ids": {
+    "ber": "{{bur}}"
+  }
+}
+```
+
+---
+
+## Data Protection Responsibilities
+
+agridata.ch and the data provider share responsibility for ensuring that consumers receive only data for which valid producer consent exists. The distribution of responsibilities differs by data transfer mode.
+
+### Pre-validation modes: `UID_BASED_PRE_VALIDATION`, `BUR_BASED_PRE_VALIDATION` _(planned)_, `UID_AND_BUR_BASED_PRE_VALIDATION` _(planned)_
+
+| Party             | Responsibility                                                                                                                                        |
+|-------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **agridata.ch**   | Ensures that only requests with valid producer consent are forwarded to the provider. Requests without consent are rejected before reaching your API. |
+| **Data provider** | Ensures that the response contains only the data for the producer(s) identified in the request (UID and/or BUR).                                      |
+
+### Post-validation modes: `UID_BASED_POST_VALIDATION`, `BUR_BASED_POST_VALIDATION`
+
+These modes have two execution paths depending on whether the consumer's UID is present in the Agate token.
+
+**When the consumer UID is present in the token**, responsibilities are identical to the pre-validation modes above.
+
+**When the consumer UID is absent from the token:**
+
+| Party             | Responsibility                                                                                                                                                                                                                    |
+|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **agridata.ch**   | Forwards the request to the provider without upfront consent check. After receiving the response, agridata.ch verifies consent based on the `AGRIDATA-CONSUMER-UID` header and blocks the response if consent is missing.         |
+| **Data provider** | Returns the correct consumer UID in the `AGRIDATA-CONSUMER-UID` response header, resolved from the `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` request header. Also ensures the response contains only data for the requested producer(s). |
+
+### `UNBOUND_POST_VALIDATION`
+
+| Party             | Responsibility                                                                                                                                                                                                                                      |
+|-------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Data provider** | Declares the correct producer UID and BUR lists in the `AGRIDATA-RESPONSE-PRODUCER-UIDS` and `AGRIDATA-RESPONSE-PRODUCER-BURS` response headers. These lists must exactly match the producers whose data appears in the payload — no more, no less. |
+| **agridata.ch**   | Verifies consent for all producers declared in the response headers before forwarding the response to the consumer. If any producer lacks consent, the entire response is blocked.                                                                  |
+
+### Return-path with consent context _(planned)_
+
+This planned mode extends `UNBOUND_POST_VALIDATION` by providing your API with the permitted producer list upfront, so your API can build a response that is scoped to consented producers from the start.
+
+| Party             | Responsibility                                                                                                                                                                                                                                                                                     |
+|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **agridata.ch**   | Computes the set of producer UIDs and BURs for which consent exists for the current request, and provides this list to your API before the response is built. After receiving the response, agridata.ch verifies that all producers declared in the response headers are within the permitted set. |
+| **Data provider** | Builds the response based exclusively on the permitted producers provided by agridata.ch. Declares all included producer UIDs and BURs in the response headers.                                                                                                                                    |
+
+---
+
+## Technical Limitations
+
+For post-validation modes (`UID_BASED_POST_VALIDATION`, `BUR_BASED_POST_VALIDATION`, `UNBOUND_POST_VALIDATION`), your API is called before consent is fully verified. If consent is missing, the response is blocked — but your API has already processed the request.
+
+For `UNBOUND_POST_VALIDATION`, the producer UID/BUR lists are transported via HTTP response headers:
 
 - By default, reliable processing is guaranteed for response headers up to 8 KB in size.
-- If your API returns very large UID/BUR lists in one response, you must ensure your infrastructure (app server, 
-proxies, gateways) allows larger header sizes.
+- If your API returns large producer lists, ensure your infrastructure (application server, proxies, API gateways) is configured to allow larger header sizes.
