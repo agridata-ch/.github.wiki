@@ -33,10 +33,10 @@ There are currently four available data transfer modes, with two more planned:
 |------------------------------------|-----------|----------------------|--------------------------------------------------------------|
 | `UID_BASED_PRE_VALIDATION`         | Available | `uid`                | Consent always verified before your API is called            |
 | `UID_BASED_POST_VALIDATION`        | Available | `uid`                | Consent verified before or after, depending on token         |
-| `BUR_BASED_POST_VALIDATION`        | Available | `bur`                | Consent verified before or after, depending on token         |
-| `UNBOUND_POST_VALIDATION`          | Available | _(none required)_    | Your API declares producers; consent verified on return path |
 | `BUR_BASED_PRE_VALIDATION`         | Planned   | `bur`                | Consent always verified before your API is called            |
+| `BUR_BASED_POST_VALIDATION`        | Available | `bur`                | Consent verified before or after, depending on token         |
 | `UID_AND_BUR_BASED_PRE_VALIDATION` | Planned   | `uid` and `bur`      | Consent always verified before your API is called            |
+| `UNBOUND_POST_VALIDATION`          | Available | _(none required)_    | Your API declares producers; consent verified on return path |
 
 ---
 
@@ -150,6 +150,59 @@ end
 
 ---
 
+### `BUR_BASED_PRE_VALIDATION` _(planned)_
+
+> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
+
+**When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR, and you want agridata.ch to fully verify authorization before your API is called — without requiring your API to resolve the consumer UID.
+
+This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent checks, including the UID–BUR relationship validity at the requested date, are performed upfront.
+
+**Consumer query parameters for this mode:**
+
+- `bur` (required) — the producer's BUR
+- `date` (optional) — point-in-time reference for historical queries (ISO 8601); defaults to today
+- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
+- additional product-specific parameters
+
+**How it works:**
+
+1. The consumer sends a request including the producer's BUR.
+2. agridata.ch resolves the consumer's UID from their Agate token (required).
+3. agridata.ch verifies the data request and that the producer's consent was valid at the requested date.
+4. Only if all checks pass does agridata.ch forward the request to your API.
+
+```mermaid
+sequenceDiagram
+autonumber
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
+
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?bur=...&date=...
+A->>A: Resolve consumer UID from token (required)
+A->>A: Verify data request and consent for bur<br/>(checks UID-BUR relation at requested date)
+
+alt Not authorized
+  A->>C: HTTP 403 Forbidden
+else Authorized
+  A->>P: Forward request
+  P->>A: Response
+  A->>C: Response
+end
+```
+
+**Headers your API receives from agridata.ch:**
+
+| Header                             | Always present | Description                   |
+|------------------------------------|----------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
+
+**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
+
+---
+
 ### `BUR_BASED_POST_VALIDATION`
 
 **When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR. The same logic applies for consumer UID resolution as in `UID_BASED_POST_VALIDATION`.
@@ -208,6 +261,56 @@ end
 | Header                  | When required                                                   | Format | Description                                                                          |
 |-------------------------|-----------------------------------------------------------------|--------|--------------------------------------------------------------------------------------|
 | `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String | The consumer's company UID, resolved via your own directory using the Agate login ID |
+
+---
+
+### `UID_AND_BUR_BASED_PRE_VALIDATION` _(planned)_
+
+> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
+
+**When to choose this mode:** Your product requires both a producer UID and a BUR in every request — for example, when you need to verify that the consumer is requesting data for a BUR that is associated with the given UID. All authorization is verified by agridata.ch before your API is called.
+
+**Consumer query parameters for this mode:**
+
+- `uid` (required) — the producer's company UID
+- `bur` (required) — the producer's BUR
+- additional product-specific parameters
+
+**How it works:**
+
+1. The consumer sends a request including both the producer's UID and BUR.
+2. agridata.ch resolves the consumer's UID from their Agate token (required).
+3. agridata.ch verifies the data request and that the producer has granted consent, checking both the UID and the BUR.
+4. Only if all checks pass does agridata.ch forward the request to your API.
+
+```mermaid
+sequenceDiagram
+autonumber
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
+
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?uid=...&bur=...
+A->>A: Resolve consumer UID from token (required)
+A->>A: Verify data request and consent for uid and bur
+
+alt Not authorized
+  A->>C: HTTP 403 Forbidden
+else Authorized
+  A->>P: Forward request
+  P->>A: Response
+  A->>C: Response
+end
+```
+
+**Headers your API receives from agridata.ch:**
+
+| Header                             | Always present | Description                   |
+|------------------------------------|----------------|-------------------------------|
+| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
+
+**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
 
 ---
 
@@ -279,109 +382,6 @@ end
 | `AGRIDATA-CONSUMER-UID`           | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String                | The consumer's company UID, resolved via your own directory                                 |
 
 > At least one of `AGRIDATA-RESPONSE-PRODUCER-UIDS` or `AGRIDATA-RESPONSE-PRODUCER-BURS` must be non-empty. If both are empty arrays, agridata.ch treats the response as invalid.
-
----
-
-### `BUR_BASED_PRE_VALIDATION` _(planned)_
-
-> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
-
-**When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR, and you want agridata.ch to fully verify authorization before your API is called — without requiring your API to resolve the consumer UID.
-
-This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent checks, including the UID–BUR relationship validity at the requested date, are performed upfront.
-
-**Consumer query parameters for this mode:**
-
-- `bur` (required) — the producer's BUR
-- `date` (optional) — point-in-time reference for historical queries (ISO 8601); defaults to today
-- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
-- additional product-specific parameters
-
-**How it works:**
-
-1. The consumer sends a request including the producer's BUR.
-2. agridata.ch resolves the consumer's UID from their Agate token (required).
-3. agridata.ch verifies the data request and that the producer's consent was valid at the requested date.
-4. Only if all checks pass does agridata.ch forward the request to your API.
-
-```mermaid
-sequenceDiagram
-autonumber
-participant C as Consumer
-participant A as agridata.ch
-participant P as Your API
-
-C->>A: GET /api/data-transfer/v2/product/{productId}/data?bur=...&date=...
-A->>A: Resolve consumer UID from token (required)
-A->>A: Verify data request and consent for bur<br/>(checks UID-BUR relation at requested date)
-
-alt Not authorized
-  A->>C: HTTP 403 Forbidden
-else Authorized
-  A->>P: Forward request
-  P->>A: Response
-  A->>C: Response
-end
-```
-
-**Headers your API receives from agridata.ch:**
-
-| Header                             | Always present | Description                   |
-|------------------------------------|----------------|-------------------------------|
-| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
-| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
-
-**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
-
----
-
-### `UID_AND_BUR_BASED_PRE_VALIDATION` _(planned)_
-
-> ⚠️ This mode is not yet available. The description below reflects the intended behaviour.
-
-**When to choose this mode:** Your product requires both a producer UID and a BUR in every request — for example, when you need to verify that the consumer is requesting data for a BUR that is associated with the given UID. All authorization is verified by agridata.ch before your API is called.
-
-**Consumer query parameters for this mode:**
-
-- `uid` (required) — the producer's company UID
-- `bur` (required) — the producer's BUR
-- additional product-specific parameters
-
-**How it works:**
-
-1. The consumer sends a request including both the producer's UID and BUR.
-2. agridata.ch resolves the consumer's UID from their Agate token (required).
-3. agridata.ch verifies the data request and that the producer has granted consent, checking both the UID and the BUR.
-4. Only if all checks pass does agridata.ch forward the request to your API.
-
-```mermaid
-sequenceDiagram
-autonumber
-participant C as Consumer
-participant A as agridata.ch
-participant P as Your API
-
-C->>A: GET /api/data-transfer/v2/product/{productId}/data?uid=...&bur=...
-A->>A: Resolve consumer UID from token (required)
-A->>A: Verify data request and consent for uid and bur
-
-alt Not authorized
-  A->>C: HTTP 403 Forbidden
-else Authorized
-  A->>P: Forward request
-  P->>A: Response
-  A->>C: Response
-end
-```
-
-**Headers your API receives from agridata.ch:**
-
-| Header                             | Always present | Description                   |
-|------------------------------------|----------------|-------------------------------|
-| `AGRIDATA-CONSUMER-UID`            | ✓              | The consumer's company UID    |
-| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | ✓              | The consumer's Agate login ID |
-
-**Headers your API must return:** None. Your response is forwarded to the consumer as-is.
 
 ---
 
