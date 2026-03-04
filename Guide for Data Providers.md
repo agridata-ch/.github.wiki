@@ -304,6 +304,26 @@ This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent check
 3. agridata.ch verifies the data request and that the producer's consent was valid at the requested date.
 4. Only if all checks pass does agridata.ch forward the request to your API.
 
+```mermaid
+sequenceDiagram
+autonumber
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
+
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?bur=...&date=...
+A->>A: Resolve consumer UID from token (required)
+A->>A: Verify data request and consent for bur<br/>(checks UID-BUR relation at requested date)
+
+alt Not authorized
+  A->>C: HTTP 403 Forbidden
+else Authorized
+  A->>P: Forward request
+  P->>A: Response
+  A->>C: Response
+end
+```
+
 **Headers your API receives from agridata.ch:**
 
 | Header                             | Always present | Description                   |
@@ -333,6 +353,26 @@ This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent check
 2. agridata.ch resolves the consumer's UID from their Agate token (required).
 3. agridata.ch verifies the data request and that the producer has granted consent, checking both the UID and the BUR.
 4. Only if all checks pass does agridata.ch forward the request to your API.
+
+```mermaid
+sequenceDiagram
+autonumber
+participant C as Consumer
+participant A as agridata.ch
+participant P as Your API
+
+C->>A: GET /api/data-transfer/v2/product/{productId}/data?uid=...&bur=...
+A->>A: Resolve consumer UID from token (required)
+A->>A: Verify data request and consent for uid and bur
+
+alt Not authorized
+  A->>C: HTTP 403 Forbidden
+else Authorized
+  A->>P: Forward request
+  P->>A: Response
+  A->>C: Response
+end
+```
 
 **Headers your API receives from agridata.ch:**
 
