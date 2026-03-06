@@ -14,7 +14,8 @@ authorization layer between data consumers and your services.
 Before your first product is available through agridata.ch:
 
 1. **Agate account:** Agate is the identity provider used by all agridata.ch participants. Register your organization and service in Agate.
-2. **Technical service account:** Configure your API for machine-to-machine access from agridata.ch. This includes setting up audience, scopes, and trust so that agridata.ch can call your API using a JWT.
+2. **Technical service account:** agridata.ch creates a dedicated client for each data provider. Providers must 
+configure their API to trust requests from this client. The integration is done in collaboration with agridata.ch.
 3. **Product registration:** Work with the agridata.ch team to register your data products (see [Product Registration](#product-registration) below).
 
 ---
