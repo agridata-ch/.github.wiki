@@ -39,6 +39,22 @@ There are currently four available data transfer modes, with two more planned:
 | `UID_AND_BUR_BASED_PRE_VALIDATION` | Planned   | `uid` and `bur`      | Consent always verified before your API is called            |
 | `UNBOUND_POST_VALIDATION`          | Available | _(none required)_    | Your API declares producers; consent verified on return path |
 
+### Date Parameters for Historical Queries
+
+The modes `BUR_BASED_POST_VALIDATION`, `BUR_BASED_PRE_VALIDATION`, and `UNBOUND_POST_VALIDATION` support
+the following optional consumer parameters to control the validation window:
+
+- `date` — shorthand for a point-in-time query (ISO 8601, e.g. `2024-01-15`); sets both the start and end of
+  the validation window to this date. Takes precedence over `dateFrom` and `dateTo` if all are supplied.
+- `dateFrom` — start of the validation window (ISO 8601); defaults to today if not supplied.
+- `dateTo` — end of the validation window (ISO 8601); defaults to today if not supplied.
+
+If none of the date parameters are supplied, agridata.ch validates consent as of today.
+
+For BUR-based modes, agridata.ch checks that valid consent exists from every operator who was responsible for
+the BUR throughout the validation window. If consent from any responsible operator is missing, the BUR is
+treated as not permitted and the consumer receives HTTP 403.
+
 ---
 
 ### `UID_BASED_PRE_VALIDATION`
@@ -157,20 +173,22 @@ end
 
 **When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR, and you want agridata.ch to fully verify authorization before your API is called — without requiring your API to resolve the consumer UID.
 
-This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent checks, including the UID–BUR relationship validity at the requested date, are performed upfront.
+This mode is the BUR-equivalent of `UID_BASED_PRE_VALIDATION`. All consent checks, including consent validity
+from every operator responsible for the BUR throughout the validation window, are performed upfront.
 
 **Consumer query parameters for this mode:**
 
 - `bur` (required) — the producer's BUR
-- `date` (optional) — point-in-time reference for historical queries (ISO 8601); defaults to today
-- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
+- `date`, `dateFrom`, `dateTo` (optional) — see
+  [Date Parameters for Historical Queries](#date-parameters-for-historical-queries) above.
 - additional product-specific parameters
 
 **How it works:**
 
 1. The consumer sends a request including the producer's BUR.
 2. agridata.ch resolves the consumer's UID from their Agate token (required).
-3. agridata.ch verifies the data request and that the producer's consent was valid at the requested date.
+3. agridata.ch verifies the data request and that valid consent exists from every operator responsible for
+   the BUR throughout the validation window.
 4. Only if all checks pass does agridata.ch forward the request to your API.
 
 ```mermaid
@@ -208,16 +226,19 @@ end
 
 **When to choose this mode:** Your product returns data for a producer's farm or business unit identified by BUR. The same logic applies for consumer UID resolution as in `UID_BASED_POST_VALIDATION`.
 
-In addition to consent validity, agridata.ch checks that the UID–BUR relationship was valid at the requested date. If an operator change occurred within the queried period, the BUR is treated as not permitted. This prevents accidental disclosure of data across operator changes.
+In addition to consent validity, agridata.ch checks that valid consent exists from every operator responsible
+for the BUR throughout the validation window.
 
 **Consumer query parameters for this mode:**
 
 - `bur` (required) — the producer's BUR
-- `date` (optional) — point-in-time reference for historical queries (ISO 8601, e.g. `2024-01-15`); defaults to today
-- `dateFrom` (optional) — start date for historical range queries (ISO 8601); defaults to today
+- `date`, `dateFrom`, `dateTo` (optional) — see
+  [Date Parameters for Historical Queries](#date-parameters-for-historical-queries) above.
 - additional product-specific parameters
 
-**How it works:** Same two-path structure as `UID_BASED_POST_VALIDATION`, but using `bur` instead of `uid`. When verifying consent, agridata.ch additionally checks that the UID–BUR relation was valid at the `date` or `dateFrom` in the request.
+**How it works:** Same two-path structure as `UID_BASED_POST_VALIDATION`, but using `bur` instead of `uid`.
+When verifying consent, agridata.ch additionally checks that the UID–BUR relationship was valid throughout the
+entire validation window.
 
 ```mermaid
 sequenceDiagram
@@ -323,8 +344,8 @@ end
 
 **Consumer query parameters for this mode:**
 
-- `date` (optional) — reference date for historical queries; defaults to today
-- `dateFrom` (optional) — start date for historical range queries; defaults to today
+- `date`, `dateFrom`, `dateTo` (optional) — see
+  [Date Parameters for Historical Queries](#date-parameters-for-historical-queries) above.
 - additional product-specific parameters
 - no `uid` or `bur` parameter
 
@@ -334,7 +355,7 @@ end
 2. agridata.ch forwards the request to your API.
 3. Your API returns the response, declaring all included producer UIDs and BURs in response headers.
 4. If the consumer's UID was absent from the token: agridata.ch reads `AGRIDATA-CONSUMER-UID` from your response and verifies the data request.
-5. agridata.ch verifies consent for all declared producers.
+5. agridata.ch verifies that consent was valid throughout the entire validation window for all declared producers.
 6. If all producers are authorized, the response is forwarded to the consumer.
 
 ```mermaid
@@ -386,6 +407,19 @@ end
 
 ---
 
+## Historical Queries and Temporal Consent Validation
+
+agridata.ch performs temporal consent validation only when it recognizes the standard date parameters
+(`date`, `dateFrom`, `dateTo`). If you define your own date parameters (for example `from` and `to`),
+agridata.ch treats them as opaque product-specific parameters — it forwards them to your API unchanged, but
+**does not perform any temporal consent check**. In that case, agridata.ch validates consent as of today only,
+regardless of the historical period the consumer is querying.
+
+**Recommendation:** If your product returns historical data for BURs, always use the standard date parameters.
+This is the only way to ensure agridata.ch validates consent for the correct time period.
+
+---
+
 ## Product Registration
 
 Product registration is currently done in collaboration with the agridata.ch team. Contact us via the
@@ -406,7 +440,7 @@ The product name and description support multiple languages (German, French, Ita
 
 ### 2. Data transfer mode
 
-Choose one of the four data transfer modes described above. The mode is binding for all requests to this product.
+Choose one data transfer mode from the list above. The mode is binding for all requests to this product.
 Refer to the [Data Transfer Modes](#data-transfer-modes) section to decide which mode fits your product.
 
 ### 3. API endpoint
