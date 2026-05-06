@@ -6,7 +6,7 @@ agridata.ch acts as a neutral broker: it enforces contracts and producer consent
 APIs of data providers. You never interact directly with these provider APIs — agridata.ch handles
 authorization and forwards your request transparently.
 
-> ℹ️ The available data products are listed at [agridata.ch/cms/data-consumer](https://agridata.ch/cms/data-consumer).
+> ℹ️ The available data products are listed in [Data Products](./Data-Products).
 
 ---
 
