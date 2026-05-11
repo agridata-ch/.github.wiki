@@ -1,4 +1,4 @@
-**API Specification:** TODO
+**API Specification:** [Download AGIS API Specifiation](files/agis/agis_specification.zip "AGIS Specification")
 
 ← [Back to Data Products](./Data-Products)
 
