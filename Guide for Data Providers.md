@@ -163,7 +163,7 @@ end
 
 | Header                  | When required                                                   | Format | Description                                                                          |
 |-------------------------|-----------------------------------------------------------------|--------|--------------------------------------------------------------------------------------|
-| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String | The consumer's company UID, resolved via your own directory using the Agate login ID |
+| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | Plain string | The consumer's company UID, resolved via your own directory using the Agate login ID. See [Header Format Reference](#header-format-reference). |
 
 ---
 
@@ -282,7 +282,7 @@ end
 
 | Header                  | When required                                                   | Format | Description                                                                          |
 |-------------------------|-----------------------------------------------------------------|--------|--------------------------------------------------------------------------------------|
-| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String | The consumer's company UID, resolved via your own directory using the Agate login ID |
+| `AGRIDATA-CONSUMER-UID` | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | Plain string | The consumer's company UID, resolved via your own directory using the Agate login ID. See [Header Format Reference](#header-format-reference). |
 
 ---
 
@@ -399,11 +399,11 @@ end
 
 | Header                            | When required                                                   | Format                | Description                                                                                 |
 |-----------------------------------|-----------------------------------------------------------------|-----------------------|---------------------------------------------------------------------------------------------|
-| `AGRIDATA-RESPONSE-PRODUCER-UIDS` | Always (may be empty array)                                     | JSON array of strings | All producer UIDs whose data is in the response. Example: `["CHE123456789","CHE987654321"]` |
-| `AGRIDATA-RESPONSE-PRODUCER-BURS` | Always (may be empty array)                                     | JSON array of strings | All producer BURs whose data is in the response. Example: `["123456","789012"]`             |
-| `AGRIDATA-CONSUMER-UID`           | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | String                | The consumer's company UID, resolved via your own directory                                 |
+| `AGRIDATA-RESPONSE-PRODUCER-UIDS` | Always (may be empty)                                           | CSV string            | All producer UIDs whose data is in the response. Example: `CHE123456789,CHE987654321`. See [Header Format Reference](#header-format-reference). |
+| `AGRIDATA-RESPONSE-PRODUCER-BURS` | Always (may be empty)                                           | CSV string            | All producer BURs whose data is in the response. Example: `123456,789012`. See [Header Format Reference](#header-format-reference).             |
+| `AGRIDATA-CONSUMER-UID`           | When `AGRIDATA-CONSUMER-UID` was absent in the incoming request | Plain string          | The consumer's company UID, resolved via your own directory. See [Header Format Reference](#header-format-reference).                           |
 
-> At least one of `AGRIDATA-RESPONSE-PRODUCER-UIDS` or `AGRIDATA-RESPONSE-PRODUCER-BURS` must be non-empty. If both are empty arrays, agridata.ch treats the response as invalid.
+> At least one of `AGRIDATA-RESPONSE-PRODUCER-UIDS` or `AGRIDATA-RESPONSE-PRODUCER-BURS` must be non-empty. If both are empty (or absent), agridata.ch treats the response as invalid.
 
 ---
 
@@ -524,6 +524,55 @@ This planned mode extends `UNBOUND_POST_VALIDATION` by providing your API with t
 |-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **agridata.ch**   | Computes the set of producer UIDs and BURs for which consent exists for the current request, and provides this list to your API before the response is built. After receiving the response, agridata.ch verifies that all producers declared in the response headers are within the permitted set. |
 | **Data provider** | Builds the response based exclusively on the permitted producers provided by agridata.ch. Declares all included producer UIDs and BURs in the response headers.                                                                                                                                    |
+
+---
+
+## Header Format Reference
+
+All identifier-bearing headers exchanged between agridata.ch and provider APIs follow a uniform format. The same rules apply both to request headers sent by agridata.ch to your API and to response headers your API returns.
+
+### General rules
+
+- **Character set:** every identifier value must consist of alphanumeric ASCII characters only (`A–Z`, `a–z`, `0–9`). Hyphens, underscores, slashes, dots, whitespace, quotes, brackets, and any other punctuation are not allowed inside a value.
+- **Encoding:** plain text. Values must not be wrapped in JSON quotes (`"…"`), brackets (`[…]`), or any other structure.
+- **Trimming:** leading and trailing whitespace around a value — and, for CSV headers, around each individual entry — is trimmed by agridata.ch before validation.
+- **Case sensitivity:** header names are matched case-insensitively. Values are taken as-is; agridata.ch does not change their case.
+- **Failure mode:** if a response header from your API violates these rules, agridata.ch rejects the response. The consumer receives HTTP 502 and the underlying error is logged on the agridata.ch side.
+
+### Single-value headers
+
+Headers that carry exactly one identifier are sent as a plain string.
+
+| Header                             | Direction                                  | Example value  |
+|------------------------------------|--------------------------------------------|----------------|
+| `AGRIDATA-CONSUMER-UID`            | agridata.ch → your API, your API → agridata.ch | `CHE123456789` |
+| `AGRIDATA-CONSUMER-AGATE-LOGIN-ID` | agridata.ch → your API                     | `A1234567`     |
+
+Examples that are rejected:
+
+| Value                              | Reason                                                   |
+|------------------------------------|----------------------------------------------------------|
+| `"CHE123456789"`                   | Quotes are not alphanumeric                              |
+| `CHE-123456789` / `CHE 123456789`  | Hyphen / internal whitespace not allowed                 |
+| `CHE123456789,CHE987654321`        | Multiple values are not allowed in a single-value header |
+
+### Multi-value headers (CSV)
+
+Headers that may carry a list of identifiers use **comma-separated values**. The comma is the only allowed separator. Whitespace around each entry is trimmed; empty entries are ignored.
+
+| Header                            | Direction              | Example (single entry) | Example (multiple entries)     |
+|-----------------------------------|------------------------|------------------------|--------------------------------|
+| `AGRIDATA-RESPONSE-PRODUCER-UIDS` | your API → agridata.ch | `CHE123456789`         | `CHE123456789,CHE987654321`    |
+| `AGRIDATA-RESPONSE-PRODUCER-BURS` | your API → agridata.ch | `A1234567`             | `A1234567, A7654321`           |
+
+Examples that are rejected:
+
+| Value                                    | Reason                                                                        |
+|------------------------------------------|-------------------------------------------------------------------------------|
+| `["CHE123456789","CHE987654321"]`        | JSON arrays are no longer accepted (brackets and quotes are not alphanumeric) |
+| `"CHE123456789"`                         | Quotes around the value are not alphanumeric                                  |
+| `CHE123456789;CHE987654321`              | Semicolon is not a separator; the whole value is treated as one invalid entry |
+| `CHE-123456789,CHE987654321`             | Any single non-alphanumeric entry invalidates the entire header               |
 
 ---
 
