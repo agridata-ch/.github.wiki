@@ -5,6 +5,7 @@
     - [AGIS](./Data-Products---AGIS)
     - [TVD Animal Tracing](./Data-Products---TVD-Animal-Tracing-API)
     - [TVD ZO](./Data-Products---TVD-ZO-API)
+  - [Testing of TVD Integration](./Testing-of-TVD-Integration) 
 - [Guide for Data Providers](./Guide-for-Data-Providers)
 - [Glossary](./Glossary)
 
