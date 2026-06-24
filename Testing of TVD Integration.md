@@ -37,6 +37,13 @@ data for every test farm right away.
 > requests and collect producer consents yourself — see the
 > [Guide for Data Consumers](./Guide-for-Data-Consumers).
 
+### Testing with end-user login (variants A and B)
+
+The test setup above covers technical-account access. If you want to test access via an **end-user Agate
+login** — i.e. [variant A (TVD web application) or variant B (third-party application)](./TVD-Integration---Access-Variants) —
+you must provide Identitas with the **end-user Agate login** to be used for testing. Identitas then enables
+that login for the test environment so it can retrieve data on your organization's behalf.
+
 ## Retrieving data
 
 For testing, the primary endpoint is the agridata.ch data transfer endpoint. The product is

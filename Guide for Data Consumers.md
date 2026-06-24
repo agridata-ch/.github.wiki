@@ -10,6 +10,26 @@ authorization and forwards your request transparently.
 
 ---
 
+## Roles: Data Consumer and Application Operator
+
+Two roles are involved in accessing data, and they may or may not be the same organization:
+
+- **Data consumer** — the organization that wants to use the data. It creates the data request, defines the
+  purpose of the data use, is the contracting party with the data provider, and receives the producer consents.
+- **Application operator** — whoever runs the application that actually fetches the data and owns the technical
+  integration with agridata.ch.
+
+In the common case the data consumer operates its own application, so both roles are the **same organization**.
+They differ when a **third party runs the application on the consumer's behalf** — then the consumer requests
+the technical account during [onboarding](#step-1-onboarding) and hands it over to the application operator, who
+integrates the API.
+
+> ℹ️ The standard way to integrate is a **technical account** (machine-to-machine), described below. For
+> **TVD/Identitas** data products there are additional starting situations — for example accessing data through
+> the TVD web application or via an end-user login. See **[TVD Integration](./TVD-Integration)**.
+
+---
+
 ## Overview: The Journey as a Data Consumer
 
 Before you can retrieve data, three things must be in place:
@@ -34,6 +54,10 @@ As part of onboarding, you receive:
 - A **technical Agate account** (machine-to-machine client) for your application to authenticate against the
   agridata.ch API. This account carries your organization's UID in its token, which agridata.ch uses to
   identify you as a consumer.
+
+If a third party operates your application on your behalf (see
+[Roles](#roles-data-consumer-and-application-operator)), you request this technical account during onboarding and
+hand it over to that application operator.
 
 > **What is Agate?** Agate is the central identity provider for participants in Switzerland's agri-food sector.
 > See the [official Agate documentation](https://www.blw.admin.ch/de/anwendung-agate).
@@ -92,8 +116,9 @@ GET https://api.agridata.ch/api/data-transfer/v2/product/{productId}/data
 
 **Authentication:**
 
-Pass an Agate-issued Bearer token in the `Authorization` header. The token must carry the
-`Agridata_Datenbezueger` role.
+Authenticate with your **technical Agate account** using the OAuth 2.0 **client credentials** grant, and pass the
+resulting Bearer token in the `Authorization` header. The token must carry your organization's **UID claim**
+(which agridata.ch uses to identify you as the consumer) and the **`Agridata_Datenbezueger`** role.
 
 **Query parameters:**
 
