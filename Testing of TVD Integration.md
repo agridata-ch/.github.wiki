@@ -8,8 +8,8 @@ place, so you can focus on calling the API and processing the responses.
 
 ## Test farms with TVD data
 
-The animals and farms you can query during testing are the **TVD test farms (Testbetriebe)** that
-Identitas maintains in the TVD test environment (TVD-E). The Identitas document lists, per test farm:
+The animals and farms you can query during testing are the TVD test farms that
+Identitas maintains in the TVD test environment. The Identitas document lists, per test farm:
 
 - the **UID** of the legal unit (e.g. `ZZZ100000006`),
 - the **TVD number** and **BUR** of each farm / local unit (e.g. TVD `9000209` / BUR `Z10000205`),
@@ -17,9 +17,9 @@ Identitas maintains in the TVD test environment (TVD-E). The Identitas document 
 - concrete **animal identifiers** — ear tag numbers and equine UELNs — that you can use in your
   requests.
 
-Use this document to pick valid identifiers for your test calls.
+Use this document to pick valid identifiers for your test calls:
 
-> ℹ️ **TODO:** Link to the Identitas test-farm document (TVD-E Testbetriebe).
+https://tvd-bdta.ch/wp-content/uploads/2026/06/20260611_Testdata-TEST3_V2.xlsx
 
 ## Your test setup on the integration environment
 
@@ -62,7 +62,8 @@ the required query parameters on the product pages:
 - [TVD Animal Tracing API](./Data-Products---TVD-Animal-Tracing-API)
 - [TVD ZO API](./Data-Products---TVD-ZO-API)
 
-For the general parameter and data-transfer-mode logic, see
+All parameters (both path and query parameters) that are meant to go to the TVD API must be passed as query 
+parameters at agridata.ch. For the general parameter and data-transfer-mode logic, see
 [Guide for Data Consumers → Retrieve Data](./Guide-for-Data-Consumers#step-4-retrieve-data).
 
 The most common parameters are:
@@ -79,8 +80,8 @@ The most common parameters are:
 
 ## Examples
 
-The examples below use real test identifiers from the Identitas test farms — farm `ZZZ100000006`
-with BUR `Z10000205`. Replace `<your-uid>` with your own organization's UID.
+The examples below use real test identifiers from the Identitas test farms — legal unit (UID) `ZZZ100000006`
+with local unit (BUR) `Z10000205`. Replace `<your-uid>` with your own organization's UID.
 
 **1. Farm data by BUR** — Tierhaltungsdaten (`BUR_BASED_POST_VALIDATION`), returns operational data
 for one farm:
