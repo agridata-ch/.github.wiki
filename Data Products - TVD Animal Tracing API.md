@@ -84,7 +84,7 @@ GET v1.0/equid/shared-data/legalunits/{{uid}}/ownership?dataPackage=TVD_EquidOwn
 
 ### Rinderdetail
 
-**Product ID:** `6319423c-e4fc-4a47-be6e-43888f58f94f` · **Flow Code:** `UNBOUND_POST_VALIDATION`
+**Product ID:** `6319423c-e4fc-4a47-be6e-43888f58f94f` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
 
 **Path Template:**
 ```
@@ -97,7 +97,7 @@ GET v1.0/animal/shared-data/cattle/{{eartagNumber}}?dataPackage=TVD_CattleDetail
 
 ### Schafdetail
 
-**Product ID:** `7e4b1b3e-bcfb-4d94-923d-1277828de70b` · **Flow Code:** `UNBOUND_POST_VALIDATION`
+**Product ID:** `7e4b1b3e-bcfb-4d94-923d-1277828de70b` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
 
 **Path Template:**
 ```
@@ -110,7 +110,7 @@ GET v1.0/animal/shared-data/sheep/{{eartagNumber}}?dataPackage=TVD_SheepDetailV1
 
 ### Ziegendetail
 
-**Product ID:** `5da9e6e0-4c17-4683-af89-b49206472ae7` · **Flow Code:** `UNBOUND_POST_VALIDATION`
+**Product ID:** `5da9e6e0-4c17-4683-af89-b49206472ae7` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
 
 **Path Template:**
 ```
@@ -123,7 +123,7 @@ GET v1.0/animal/shared-data/goats/{{eartagNumber}}?dataPackage=TVD_GoatDetailV1&
 
 ### Equidendetail
 
-**Product ID:** `593913ac-0294-431b-adf3-5227ff8fddff` · **Flow Code:** `UNBOUND_POST_VALIDATION`
+**Product ID:** `593913ac-0294-431b-adf3-5227ff8fddff` · **Flow Code:** `UNBOUND_UID_BASED_POST_VALIDATION`
 
 **Path Template:**
 ```
@@ -136,7 +136,7 @@ GET v1.0/equid/shared-data/equids/{{ueln}}?dataPackage=TVD_EquidDetailV1&recipie
 
 ### Equidendetail Zucht
 
-**Product ID:** `3e0bfd53-94c7-4a73-8d71-0f2c64313c3f` · **Flow Code:** `UNBOUND_POST_VALIDATION`
+**Product ID:** `3e0bfd53-94c7-4a73-8d71-0f2c64313c3f` · **Flow Code:** `UNBOUND_UID_BASED_POST_VALIDATION`
 
 **Path Template:**
 ```

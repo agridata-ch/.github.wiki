@@ -148,19 +148,20 @@ Each data product is configured with a **data transfer mode**. This is a technic
 — you do not choose it, and for most requests you only need to know which parameters to supply. Consult the
 product's documentation.
 
-| Mode                               | Status    | Required parameters       |
-|------------------------------------|-----------|---------------------------|
-| `UID_BASED_PRE_VALIDATION`         | Available | `uid`                     |
-| `UID_BASED_POST_VALIDATION`        | Available | `uid`                     |
-| `BUR_BASED_POST_VALIDATION`        | Available | `bur`                     |
-| `UNBOUND_POST_VALIDATION`          | Available | _(none required by mode)_ |
-| `BUR_BASED_PRE_VALIDATION`         | Planned   | `bur`                     |
-| `UID_AND_BUR_BASED_PRE_VALIDATION` | Planned   | `uid` and `bur`           |
+| Mode                                | Status    | Required parameters       |
+|-------------------------------------|-----------|---------------------------|
+| `UID_BASED_PRE_VALIDATION`          | Available | `uid`                     |
+| `UID_BASED_POST_VALIDATION`         | Available | `uid`                     |
+| `BUR_BASED_POST_VALIDATION`         | Available | `bur`                     |
+| `UNBOUND_UID_BASED_POST_VALIDATION` | Available | _(none required by mode)_ |
+| `UNBOUND_BUR_BASED_POST_VALIDATION` | Available | _(none required by mode)_ |
+| `BUR_BASED_PRE_VALIDATION`          | Planned   | `bur`                     |
+| `UID_AND_BUR_BASED_PRE_VALIDATION`  | Planned   | `uid` and `bur`           |
 
 ### Date Parameters for Historical Queries
 
-The modes `BUR_BASED_POST_VALIDATION`, `BUR_BASED_PRE_VALIDATION`, and `UNBOUND_POST_VALIDATION` support
-the following optional parameters to control the validation window:
+The modes `BUR_BASED_POST_VALIDATION`, `BUR_BASED_PRE_VALIDATION`, and `UNBOUND_BUR_BASED_POST_VALIDATION`
+support the following optional parameters to control the validation window:
 
 - `date` — shorthand for a point-in-time query (ISO 8601, e.g. `2024-01-15`); sets both the start and end of
   the validation window to this date. Takes precedence over `dateFrom` and `dateTo` if all are supplied.
@@ -212,10 +213,24 @@ For products that return data for a producer's farm or business unit, identified
 
 ---
 
-### `UNBOUND_POST_VALIDATION`
+### `UNBOUND_UID_BASED_POST_VALIDATION`
 
 For products that return data for multiple producers in a single response, without specifying a producer
-identifier upfront.
+identifier upfront, where producers are identified by **UID**.
+
+**Required parameters:** _(none required by the mode — consult the product documentation for provider-specific
+parameters)_
+
+agridata.ch calls the provider, which declares all included producer UIDs in the response. agridata.ch then
+verifies consent for every declared UID. If any producer's consent is missing, the entire response is blocked
+and you receive HTTP 403.
+
+---
+
+### `UNBOUND_BUR_BASED_POST_VALIDATION`
+
+For products that return data for multiple producers in a single response, without specifying a producer
+identifier upfront, where producers are identified by **BUR**.
 
 **Required parameters:** _(none required by the mode — consult the product documentation for provider-specific
 parameters)_
@@ -223,9 +238,9 @@ parameters)_
 **Optional parameters:** `date`, `dateFrom`, `dateTo` — see
 [Date Parameters for Historical Queries](#date-parameters-for-historical-queries) above.
 
-agridata.ch calls the provider, which declares all included producer UIDs/BURs in the response. agridata.ch
-then verifies consent for every declared producer throughout the validation window. If any producer's consent
-is missing, the entire response is blocked and you receive HTTP 403.
+agridata.ch calls the provider, which declares all included producer BURs in the response. agridata.ch then
+verifies consent for every declared BUR throughout the validation window. If any producer's consent is missing,
+the entire response is blocked and you receive HTTP 403.
 
 ---
 

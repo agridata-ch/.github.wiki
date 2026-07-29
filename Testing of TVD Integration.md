@@ -97,7 +97,7 @@ the current cattle livestock of a farm for the given window:
 GET https://api.int.agridata.ch/api/data-transfer/v2/product/c4d3b0a3-b486-40b8-a324-5029034433cc/data?bur=Z10000205&dateFrom=2024-01-01&dateTo=2024-12-31&recipientUid=<your-uid>
 ```
 
-**3. Equid detail by UELN** — Equidendetail (`UNBOUND_POST_VALIDATION`); the equid `756018001174333`
+**3. Equid detail by UELN** — Equidendetail (`UNBOUND_UID_BASED_POST_VALIDATION`); the equid `756018001174333`
 is registered on `ZZZ100000006`:
 
 ```
