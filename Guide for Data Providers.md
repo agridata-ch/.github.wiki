@@ -47,8 +47,12 @@ support the following optional consumer parameters to control the validation win
 
 - `date` — shorthand for a point-in-time query (ISO 8601, e.g. `2024-01-15`); sets both the start and end of
   the validation window to this date. Takes precedence over `dateFrom` and `dateTo` if all are supplied.
-- `dateFrom` — start of the validation window (ISO 8601); defaults to today if not supplied.
-- `dateTo` — end of the validation window (ISO 8601); defaults to today if not supplied.
+- `dateFrom` — start of the validation window (ISO 8601 date); defaults to today if not supplied.
+- `dateTo` — end of the validation window (ISO 8601 date); defaults to today if not supplied.
+- `dateTimeFrom` — start of the validation window as an ISO 8601 date-time (e.g. `2024-01-15T14:30:00`); only the
+  date portion is used for the window. Combined with `dateFrom`, the earliest of the two is taken.
+- `dateTimeTo` — end of the validation window as an ISO 8601 date-time; only the date portion is used. Combined
+  with `dateTo`, the latest of the two is taken.
 
 If none of the date parameters are supplied, agridata.ch validates consent as of today.
 
@@ -478,7 +482,7 @@ end
 ## Historical Queries and Temporal Consent Validation
 
 agridata.ch performs temporal consent validation only when it recognizes the standard date parameters
-(`date`, `dateFrom`, `dateTo`). If you define your own date parameters (for example `from` and `to`),
+(`date`, `dateFrom`, `dateTo`, `dateTimeFrom`, `dateTimeTo`). If you define your own date parameters (for example `from` and `to`),
 agridata.ch treats them as opaque product-specific parameters — it forwards them to your API unchanged, but
 **does not perform any temporal consent check**. In that case, agridata.ch validates consent as of today only,
 regardless of the historical period the consumer is querying.

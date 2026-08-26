@@ -114,10 +114,10 @@ GET api-zo/v1.0/shared-data/goat/{{eartagNumber}}?dataPackage=ZOAPI_GoatDetailV1
 
 **Path Template:**
 ```
-GET api-zo/v1.0/shared-data/cattle?dateFrom={{dateFrom}}&dateTo={{dateTo}}&dataPackage=ZOAPI_CattleDeltaV1&recipientUid={{recipientUid}}
+GET api-zo/v1.0/shared-data/cattle?dateTimeFrom={{dateTimeFrom}}&dateTimeTo={{dateTimeTo}}&dataPackage=ZOAPI_CattleDeltaV1&recipientUid={{recipientUid}}
 ```
 
-**Required query parameters:** `dateFrom`, `dateTo`, `recipientUid`
+**Required query parameters:** `dateTimeFrom`, `dateTimeTo`, `recipientUid`
 
 ---
 
@@ -127,10 +127,10 @@ GET api-zo/v1.0/shared-data/cattle?dateFrom={{dateFrom}}&dateTo={{dateTo}}&dataP
 
 **Path Template:**
 ```
-GET api-zo/v1.0/shared-data/sheep?dateFrom={{dateFrom}}&dateTo={{dateTo}}&dataPackage=ZOAPI_SheepDeltaV1&recipientUid={{recipientUid}}
+GET api-zo/v1.0/shared-data/sheep?dateTimeFrom={{dateTimeFrom}}&dateTimeTo={{dateTimeTo}}&dataPackage=ZOAPI_SheepDeltaV1&recipientUid={{recipientUid}}
 ```
 
-**Required query parameters:** `dateFrom`, `dateTo`, `recipientUid`
+**Required query parameters:** `dateTimeFrom`, `dateTimeTo`, `recipientUid`
 
 ---
 
@@ -140,7 +140,7 @@ GET api-zo/v1.0/shared-data/sheep?dateFrom={{dateFrom}}&dateTo={{dateTo}}&dataPa
 
 **Path Template:**
 ```
-GET api-zo/v1.0/shared-data/goat?dateFrom={{dateFrom}}&dateTo={{dateTo}}&dataPackage=ZOAPI_GoatDeltaV1&recipientUid={{recipientUid}}
+GET api-zo/v1.0/shared-data/goat?dateTimeFrom={{dateTimeFrom}}&dateTimeTo={{dateTimeTo}}&dataPackage=ZOAPI_GoatDeltaV1&recipientUid={{recipientUid}}
 ```
 
-**Required query parameters:** `dateFrom`, `dateTo`, `recipientUid`
+**Required query parameters:** `dateTimeFrom`, `dateTimeTo`, `recipientUid`

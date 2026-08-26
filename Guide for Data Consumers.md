@@ -165,8 +165,12 @@ support the following optional parameters to control the validation window:
 
 - `date` — shorthand for a point-in-time query (ISO 8601, e.g. `2024-01-15`); sets both the start and end of
   the validation window to this date. Takes precedence over `dateFrom` and `dateTo` if all are supplied.
-- `dateFrom` — start of the validation window (ISO 8601); defaults to today if not supplied.
-- `dateTo` — end of the validation window (ISO 8601); defaults to today if not supplied.
+- `dateFrom` — start of the validation window (ISO 8601 date, e.g. `2024-01-15`); defaults to today if not supplied.
+- `dateTo` — end of the validation window (ISO 8601 date); defaults to today if not supplied.
+- `dateTimeFrom` — start of the validation window as an ISO 8601 date-time (e.g. `2024-01-15T14:30:00`); only the
+  date portion is used for the window. Combined with `dateFrom`, the earliest of the two is taken.
+- `dateTimeTo` — end of the validation window as an ISO 8601 date-time; only the date portion is used. Combined
+  with `dateTo`, the latest of the two is taken.
 
 If none of the date parameters are supplied, agridata.ch validates consent as of today.
 
