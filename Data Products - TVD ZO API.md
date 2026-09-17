@@ -144,3 +144,64 @@ GET api-zo/v1.0/shared-data/goat?dateTimeFrom={{dateTimeFrom}}&dateTimeTo={{date
 ```
 
 **Required query parameters:** `dateTimeFrom`, `dateTimeTo`, `recipientUid`
+
+### Rinderschlachtdaten Zucht
+
+> ℹ️ **Public-law data product.** No producer consent is required, but a data request is — and its `dataRequestId` must always be passed as a query parameter. See [Public-law data products](./Data-Products#public-law-data-products).
+
+**Product ID:** `4176737b-95b3-40b0-a73b-d03c45ebd632` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
+
+**Path Template:**
+```
+GET api-zo/v1.0/shared-data/cattle/slaughter?dateTimeFrom={{dateTimeFrom}}&dateTimeTo={{dateTimeTo}}&dataPackage=ZOAPI_CattleSlaughterV1&recipientUid={{recipientUid}}
+```
+
+**Required query parameters:** `dataRequestId`, `dateTimeFrom`, `dateTimeTo`, `recipientUid`
+
+---
+
+### Rinderdetail öffentlich
+
+> ℹ️ **Public-law data product.** No producer consent is required, but a data request is — and its `dataRequestId` must always be passed as a query parameter. See [Public-law data products](./Data-Products#public-law-data-products).
+
+**Product ID:** `481372c6-d4f9-4a67-9a53-8d25c3cfcbe5` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
+
+**Path Template:**
+```
+GET api-zo/v1.0/public-data/cattle/{{eartagNumber}}?dataPackage=ZOAPI_Public_CattleDetailV1&recipientUid={{recipientUid}}
+```
+
+**Required query parameters:** `dataRequestId`, `eartagNumber`, `recipientUid`
+
+---
+
+### Ziegendetail öffentlich
+
+> ℹ️ **Public-law data product.** No producer consent is required, but a data request is — and its `dataRequestId` must always be passed as a query parameter. See [Public-law data products](./Data-Products#public-law-data-products).
+
+**Product ID:** `a28b7cde-1d56-43a9-802c-aad6adbfdca3` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
+
+**Path Template:**
+```
+GET api-zo/v1.0/public-data/goat/{{eartagNumber}}?dataPackage=ZOAPI_Public_GoatDetailV1&recipientUid={{recipientUid}}
+```
+
+**Required query parameters:** `dataRequestId`, `eartagNumber`, `recipientUid`
+
+---
+
+### Schafdetail öffentlich
+
+> ℹ️ **Public-law data product.** No producer consent is required, but a data request is — and its `dataRequestId` must always be passed as a query parameter. See [Public-law data products](./Data-Products#public-law-data-products).
+
+**Product ID:** `9c9d82e8-90f2-42ba-b388-ff5a3171ddd3` · **Flow Code:** `UNBOUND_BUR_BASED_POST_VALIDATION`
+
+**Path Template:**
+```
+GET api-zo/v1.0/public-data/sheep/{{eartagNumber}}?dataPackage=ZOAPI_Public_SheepDetailV1&recipientUid={{recipientUid}}
+```
+
+**Required query parameters:** `dataRequestId`, `eartagNumber`, `recipientUid`
+
+---
+

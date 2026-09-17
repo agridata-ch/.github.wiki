@@ -32,6 +32,26 @@ Each product is configured with a transfer mode that determines when and how con
 
 ---
 
+## Public-law data products
+
+Some data products are public-law (öffentlich-rechtlich): the data may be transferred without the
+producer's consent, so no separate consent step is required. You still need an active data request that includes 
+the product — the legal basis is recorded there, not on a per-producer consent.
+
+Because there is no consent, agridata.ch attaches an automatically created *legally permitted* consent
+entry to your data request on the first retrieval, so the affected data producers are informed which data
+was accessed under which data request. For this to work, you must always pass the `dataRequestId` query
+parameter on calls to a public-law product, identifying the data request the retrieval belongs to:
+
+```
+GET https://api.agridata.ch/api/data-transfer/v2/product/{productId}/data?dataRequestId={dataRequestId}&…
+```
+
+If `dataRequestId` is missing, or does not reference one of your active data requests for the product, the
+request is rejected. Public-law products are marked as such on their product page.
+
+---
+
 ## Available Data Products
 
 ### [AGIS](./Data-Products---AGIS)
