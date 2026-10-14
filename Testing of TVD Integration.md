@@ -19,7 +19,7 @@ Identitas maintains in the TVD test environment. The Identitas document lists, p
 
 Use this document to pick valid identifiers for your test calls:
 
-https://tvd-bdta.ch/wp-content/uploads/2026/06/20260611_Testdata-TEST3_V2.xlsx
+https://tvd-bdta.ch/wp-content/uploads/2026/10/20261014_Testdata-TEST1.xlsx
 
 ## Your test setup on the integration environment
 
