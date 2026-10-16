@@ -248,9 +248,7 @@ the entire response is blocked and you receive HTTP 403.
 
 ---
 
-### `BUR_BASED_PRE_VALIDATION` _(planned)_
-
-> ⚠️ This mode is not yet available.
+### `BUR_BASED_PRE_VALIDATION`
 
 For products that return data for a producer's farm or business unit identified by BUR, with all authorization
 performed before the provider is called.
