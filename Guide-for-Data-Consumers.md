@@ -321,7 +321,7 @@ Invites a producer to give consent for your data request. The data request must 
 
 - `uid` — the producer's UID (`CHE` or `ZZZ` followed by 9 digits).
 - `burs` — required, but may be empty (`[]`). BURs may only be provided if the data request contains at least one
-  BUR-based data product. Each BUR must belong to the given UID in AGIS (format `A` followed by 8 digits), and
+  BUR-based data product. Each BUR must belong to the given UID in AGIS, and
   there must not already be an active consent request for any of them.
 
 A UID-based consent request is created if it does not exist yet, plus one BUR-based consent request per provided
