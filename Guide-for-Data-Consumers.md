@@ -99,6 +99,9 @@ agridata.ch consent page, where they log in with their Agate account and grant o
 If your application has its own UI and you want producers to grant consent without leaving your platform, see
 [Integrating the Consent Flow into Your Application](#integrating-the-consent-flow-into-your-application) below.
 
+If you want to create, monitor or withdraw consent requests from your own systems instead of the web application,
+see [Managing Consent Requests via the API](#managing-consent-requests-via-the-api) below.
+
 ---
 
 ## Step 4: Retrieve Data
@@ -273,6 +276,134 @@ For products that require both the producer's UID and BUR in each request.
 - `bur` — the producer's BUR
 
 Your Agate token must contain a UID claim.
+
+---
+
+## Managing Consent Requests via the API
+
+Besides using the web application, you can manage consent requests with your **technical Agate account**
+(same authentication as in [Step 4](#step-4-retrieve-data)). All operations only work on data requests
+that belong to your organization; for any other data request you receive HTTP 404.
+
+A data request holds one **consent request** per producer UID, plus one per BUR for data requests that contain
+BUR-based data products:
+
+- **UID-based consent request** — `dataProducerBur` is `null`.
+- **BUR-based consent request** — `dataProducerBur` is set. If a UID has BUR-based consent requests, the state
+  of its UID-based consent request is derived from them automatically.
+
+A consent request has one of the following states:
+
+| State               | Meaning                                                                                        |
+|---------------------|------------------------------------------------------------------------------------------------|
+| `OPENED`            | Waiting for the producer to grant or decline consent.                                          |
+| `GRANTED`           | The producer granted consent — you can retrieve data.                                          |
+| `DECLINED`          | The producer declined consent.                                                                 |
+| `LEGALLY_PERMITTED` | None of the data products requires consent; data access is permitted by law.                   |
+| `WITHDRAWN`         | You withdrew the consent request; the producer can no longer respond to it.                    |
+
+### Create consent requests for a producer
+
+```
+POST https://api.agridata.ch/api/agreement/v1/data-requests/{dataRequestId}/consent-requests
+```
+
+Invites a producer to give consent for your data request. The data request must be `ACTIVE` or `PAUSED`.
+
+**Request body:**
+
+```json
+{
+  "uid": "CHE101000001",
+  "burs": ["A12345678", "A12345679"]
+}
+```
+
+- `uid` — the producer's UID (`CHE` or `ZZZ` followed by 9 digits).
+- `burs` — required, but may be empty (`[]`). BURs may only be provided if the data request contains at least one
+  BUR-based data product. Each BUR must belong to the given UID in AGIS (format `A` followed by 8 digits), and
+  there must not already be an active consent request for any of them.
+
+A UID-based consent request is created if it does not exist yet, plus one BUR-based consent request per provided
+BUR. If any of the checks fails, nothing is created and you receive HTTP 400.
+
+**Response:** HTTP 201 with a list of the consent requests:
+
+```json
+[
+  { "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "dataProducerUid": "CHE101000001", "dataProducerBur": null, "isCreated": false },
+  { "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "dataProducerUid": "CHE101000001", "dataProducerBur": "A12345678", "isCreated": true }
+]
+```
+
+`isCreated` is `false` if the consent request already existed.
+
+New consent requests start in state `OPENED`, or `LEGALLY_PERMITTED` if none of the data products requires
+consent. The producer then grants or declines consent in the agridata.ch web or mobile application.
+
+### List the consent requests of a data request
+
+```
+GET https://api.agridata.ch/api/agreement/v1/data-requests/{dataRequestId}/consent-requests
+```
+
+Returns all consent requests of your data request, paginated.
+
+**Query parameters (all optional):**
+
+- `lastModifiedFrom` — only return consent requests modified after this timestamp (e.g. `2025-01-01T09:00:00`).
+  Use this to poll for changes incrementally instead of fetching the full list each time.
+- `page` — 0-based page number (default `0`).
+- `size` — page size, between 1 and 1000 (default `100`).
+- `sortBy` — field(s) to sort by; ascending by default, prefix with `-` for descending
+  (default `-lastModifiedDateTime`).
+
+**Response:**
+
+```json
+{
+  "items": [
+    {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "dataRequestId": "3fa85f64-5717-4562-b3fc-2c963f66afb7",
+      "dataProducerUid": "CHE101000001",
+      "dataProducerBur": null,
+      "grantedDataPeriodFrom": "2024-06-16",
+      "grantedDataPeriodTo": "2025-06-16",
+      "stateCode": "GRANTED",
+      "lastModifiedDateTime": "2025-06-16T11:04:51.823889"
+    }
+  ],
+  "totalItems": 42,
+  "totalPages": 1,
+  "currentPage": 0,
+  "pageSize": 100
+}
+```
+
+### Withdraw a consent request
+
+```
+PUT https://api.agridata.ch/api/agreement/v1/consent-requests/{consentRequestId}/status
+```
+
+As a data consumer, the only status change you can make is to **withdraw** a consent request, e.g. when you no
+longer need a producer's data. The producer's decisions (`GRANTED`, `DECLINED`) can only be changed by the
+producer.
+
+**Request body:** the new status as a JSON string:
+
+```json
+"WITHDRAWN"
+```
+
+**Response:** HTTP 204 on success.
+
+- Only consent requests in state `OPENED`, `GRANTED` or `DECLINED` can be withdrawn; any other transition returns
+  HTTP 400.
+- A UID-based consent request cannot be withdrawn directly while BUR-based consent requests exist for that UID —
+  withdraw the BUR-based consent requests instead; the UID-based one follows automatically.
+- Once withdrawn, data retrieval for that producer returns HTTP 403.
 
 ---
 
