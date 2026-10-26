@@ -1,4 +1,4 @@
-**API Specification:** See https://test-03-tvd-api-at.identitas.ch/swagger/index.html
+**API Specification:** See https://tvd-api-at.identitas.ch/swagger/index.html
 
 ← [Back to Data Products](./Data-Products)
 
