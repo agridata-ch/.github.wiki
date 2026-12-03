@@ -134,6 +134,26 @@ The most common parameters are:
   identifier used for most products.
 - `bur` — the **BUR** (Betriebs-/Unternehmenseinheit) of the producer's farm or business unit. Used for
   products where data is organized by farm rather than company.
+- `dataRequestId` — optional for products that require consent, mandatory for
+  [public-law products](./Data-Products#public-law-data-products). Identifies the data request the retrieval
+  belongs to. See _Several data requests of one organization_ (just below).
+
+**Several data requests of one organization:**
+
+agridata.ch identifies you as the consumer by the UID in the token of your technical account. 
+All active data requests of your organization are therefore treated alike, and a technical
+account is not bound to specific data requests. This matters if your organization runs several
+applications, each with its own data request, for example under a different name or purpose.
+
+- **Without `dataRequestId`**, agridata.ch checks consent against **all** active data requests of your
+  organization that contain the product. A consent given for any one of them is sufficient, so a retrieval made
+  for application B can succeed on the strength of a consent that a producer gave only for application A.
+- **With `dataRequestId`**, agridata.ch checks consent only against that data request. A producer who consented
+  only to another data request of your organization is not covered, and you receive HTTP 403. A
+  `dataRequestId` that is not one of your active data requests for the product is rejected as well.
+
+To keep each consent bound to its purpose, store the `dataRequestId` per application and send it with every
+retrieval. agridata.ch does not enforce this. The separation depends on your application sending the parameter.
 
 **Response:**
 
