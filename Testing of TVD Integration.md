@@ -1,4 +1,4 @@
-← [Back to Guide for Data Consumers](./Guide-for-Data-Consumers)
+← [Back to Testing](./Testing)
 
 This page explains how to test your **TVD (Animal Tracing & ZO) integration** on the agridata.ch
 **integration environment**. On this environment everything you need to retrieve data is already in
@@ -23,8 +23,8 @@ https://tvd-bdta.ch/wp-content/uploads/2026/10/20261014_Testdata-TEST1.xlsx
 
 ## Your test setup on the integration environment
 
-As part of onboarding on the integration environment, agridata.ch creates **two data requests** for
-your organization. Both are **active immediately** and already include **consents from all relevant
+As part of onboarding on the integration environment, agridata.ch creates **two TVD data requests** for
+your organization (see [Testing](./Testing) for the overall setup). Both are **active immediately** and already include **consents from all relevant
 test producers** — you do **not** need to sign agreements or collect consents first. You can retrieve
 data for every test farm right away.
 
@@ -40,7 +40,7 @@ data for every test farm right away.
 ### Testing with end-user login (variants A and B)
 
 The test setup above covers technical-account access. If you want to test access via an **end-user Agate
-login** — i.e. [variant A (TVD web application) or variant B (third-party application)](./TVD-Integration---Access-Variants) —
+login** — i.e. [variant A (TVD web application) or variant B (third-party application)](./TVD-Integration#access-variants) —
 you must provide Identitas with the **end-user Agate login** to be used for testing. Identitas then enables
 that login for the test environment so it can retrieve data on your organization's behalf.
 
@@ -87,16 +87,16 @@ for one farm:
 GET https://api.int.agridata.ch/api/data-transfer/v2/product/e08af9d2-99ec-41b3-a77c-d4457415944f/data?bur=Z10000205&recipientUid=<your-uid>
 ```
 
-**2. Cattle livestock by BUR and date range** — Rinderbestand (`BUR_BASED_POST_VALIDATION`), returns
-the current cattle livestock of a farm for the given window:
+**2. Farm manager by BUR** — Bewirtschafterdaten (`BUR_BASED_POST_VALIDATION`), returns the current
+farm manager (legal entity and contact data) of one farm:
 
 ```
-GET https://api.int.agridata.ch/api/data-transfer/v2/product/c4d3b0a3-b486-40b8-a324-5029034433cc/data?bur=Z10000205&dateFrom=2024-01-01&dateTo=2024-12-31&recipientUid=<your-uid>
+GET https://api.int.agridata.ch/api/data-transfer/v2/product/b17ae68a-42a8-47fe-ba7b-ec7105c5c5c7/data?bur=Z10000205&recipientUid=<your-uid>
 ```
 
-**3. Equid detail by UELN** — Equidendetail (`UNBOUND_UID_BASED_POST_VALIDATION`); the equid `756018001174333`
-is registered on `ZZZ100000006`:
+**3. Equid ownership list by UID** — Equiden Eigentumsliste (`UID_BASED_POST_VALIDATION`), returns all equids
+owned by the legal unit `ZZZ100000006`:
 
 ```
-GET https://api.int.agridata.ch/api/data-transfer/v2/product/593913ac-0294-431b-adf3-5227ff8fddff/data?ueln=756018001174333&recipientUid=<your-uid>
+GET https://api.int.agridata.ch/api/data-transfer/v2/product/298b653c-b326-40d3-a3d1-97e2e9d9ca22/data?uid=ZZZ100000006&recipientUid=<your-uid>
 ```
