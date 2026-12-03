@@ -57,10 +57,7 @@ GET https://api.int.agridata.ch/api/data-transfer/v2/product/{productId}/data
 onboarding) in the `Authorization` header. The token must carry the `Agridata_Datenbezueger` role.
 
 **productId and query parameters:** Both depend on the product you want. Look up the `productId` and
-the required query parameters on the product pages:
-
-- [TVD Animal Tracing API](./Data-Products---TVD-Animal-Tracing-API)
-- [TVD ZO API](./Data-Products---TVD-ZO-API)
+the required query parameters in the [data catalog](https://agridata.ch/cms/data-catalog).
 
 All parameters (both path and query parameters) that are meant to go to the TVD API must be passed as query 
 parameters at agridata.ch. For the general parameter and data-transfer-mode logic, see

@@ -48,25 +48,18 @@ GET https://api.agridata.ch/api/data-transfer/v2/product/{productId}/data?dataRe
 ```
 
 If `dataRequestId` is missing, or does not reference one of your active data requests for the product, the
-request is rejected. Public-law products are marked as such on their product page.
+request is rejected. Public-law products are marked as such in the data catalog.
 
 ---
 
 ## Available Data Products
 
-### [AGIS](./Data-Products---AGIS)
+The data products — including product IDs, required query parameters, transfer modes and public-law
+markers — are described in the [data catalog](https://agridata.ch/cms/data-catalog). Pick the system you need:
 
-Nutztiere auf Betrieb · Nutztiere in Sömmerung · Flächen Hauptkulturen · Flächen Hanglagen ·
-Rebflächen Hanglagen · Biodiversitätsförderflächen · Vernetzungsflächen · Person · Betrieb ·
-Anmeldungsdaten für die Direktzahlungsarten, den ÖLN und die Kontrollstellen
-
-### [TVD Animal Tracing API](./Data-Products---TVD-Animal-Tracing-API)
-
-Tierhaltungsdaten · Bewirtschafterdaten · Schafbestand · Rinderbestand · Ziegenbestand ·
-Equiden Eigentumsliste · Rinderdetail · Schafdetail · Ziegendetail · Equidendetail · Equidendetail Zucht
-
-### [TVD ZO API](./Data-Products---TVD-ZO-API)
-
-Tierhaltungsdaten · Bewirtschafterdaten · Rinderbestand Zucht · Schafbestand Zucht · Ziegenbestand Zucht ·
-Rinderdetail Zucht · Schafdetail Zucht · Ziegendetail Zucht · Rinderbewegungsdaten Zucht ·
-Schafbewegungsdaten Zucht · Ziegenbewegungsdaten Zucht
+| System | Data catalog |
+|---|---|
+| AGIS | [AGIS products](https://agridata.ch/cms/data-catalog?system=5335d715-e95c-4777-a424-ab73f2ff5618) |
+| TVD (Animal Tracing API) | [TVD products](https://agridata.ch/cms/data-catalog?system=4ccbfa06-a547-4a76-9dfc-61c22a4ea8ce) |
+| ZO-API | [ZO-API products](https://agridata.ch/cms/data-catalog?system=e93f1023-850d-4188-bf40-50e5eedaaa57) |
+| Acontrol | [Acontrol products](https://agridata.ch/cms/data-catalog?system=810af188-8800-48f8-9b12-0276bb4b4e0e) |
