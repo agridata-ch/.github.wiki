@@ -314,52 +314,84 @@ BUR-based data products:
 
 A consent request has one of the following states:
 
-| State               | Meaning                                                                                        |
-|---------------------|------------------------------------------------------------------------------------------------|
-| `OPENED`            | Waiting for the producer to grant or decline consent.                                          |
-| `GRANTED`           | The producer granted consent — you can retrieve data.                                          |
-| `DECLINED`          | The producer declined consent.                                                                 |
-| `LEGALLY_PERMITTED` | None of the data products requires consent; data access is permitted by law.                   |
-| `WITHDRAWN`         | You withdrew the consent request; the producer can no longer respond to it.                    |
+| State               | Meaning                                                                                         |
+|---------------------|-------------------------------------------------------------------------------------------------|
+| `OPENED`            | Waiting for the producer to grant or decline consent.                                           |
+| `GRANTED`           | The producer granted consent — you can retrieve data.                                           |
+| `DECLINED`          | The producer declined consent.                                                                  |
+| `LEGALLY_PERMITTED` | None of the data products requires consent; data access is permitted by law.                    |
+| `WITHDRAWN`         | You withdrew the consent request; the producer cannot respond to it until until it is reopened. |
 
-### Create consent requests for a producer
+A withdrawn consent request can be reopened by you, or by the producer opening the invitation link of your data
+  request.
+
+### Create (or reopen) consent requests for a producer
 
 ```
-POST https://api.agridata.ch/api/agreement/v1/data-requests/{dataRequestId}/consent-requests
+PUT https://api.agridata.ch/api/agreement/v1/data-requests/{dataRequestId}/consent-requests/{uid}/open
 ```
 
-Invites a producer to give consent for your data request. The data request must be `ACTIVE` or `PAUSED`.
+Invites a producer to give consent for your data request, or reopens a consent request you withdrew earlier. The
+data request must be `ACTIVE`, `PAUSED` or `TERMINATION_PENDING`; otherwise you receive HTTP 400.
 
-**Request body:**
+The call is idempotent: missing consent requests are created, withdrawn ones are reopened, and all others stay as
+they are. A consent request the producer already granted or declined keeps that decision (for one exception, see
+[UID-based and BUR-based consent requests](#uid-based-and-bur-based-consent-requests)). Repeating the same call
+changes nothing.
+
+**Path parameter:**
+
+- `uid` — the producer's UID (`CHE` or `ZZZ` followed by 9 digits).
+
+**Request body (optional):**
 
 ```json
 {
-  "uid": "CHE101000001",
   "burs": ["A12345678", "A12345679"]
 }
 ```
 
-- `uid` — the producer's UID (`CHE` or `ZZZ` followed by 9 digits).
-- `burs` — required, but may be empty (`[]`). BURs may only be provided if the data request contains at least one
-  BUR-based data product. Each BUR must belong to the given UID in AGIS, and
-  there must not already be an active consent request for any of them.
+- Without a body, or with `burs` missing or empty, only the UID-based consent request is opened, even if the
+  producer has farms (BURs).
+- With BURs, a BUR-based consent request is opened for each of them, and the UID-based consent request is created
+  if it does not exist yet. Duplicate BURs are ignored.
+- BURs may only be provided if the data request contains at least one BUR-based data product. Each BUR must consist
+  of 8 to 9 alphanumeric characters and belong to the given UID in AGIS.
 
-A UID-based consent request is created if it does not exist yet, plus one BUR-based consent request per provided
-BUR. If any of the checks fails, nothing is created and you receive HTTP 400.
+If any check fails, nothing is changed and you receive HTTP 400.
 
-**Response:** HTTP 201 with a list of the consent requests:
+**Response:** HTTP 200 with one entry per consent request. The UID-based consent request comes first, followed by
+the BUR-based ones in the order you provided them:
 
 ```json
 [
-  { "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "dataProducerUid": "CHE101000001", "dataProducerBur": null, "isCreated": false },
-  { "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "dataProducerUid": "CHE101000001", "dataProducerBur": "A12345678", "isCreated": true }
+  { "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "dataProducerUid": "CHE101000001", "dataProducerBur": null, "change": "REOPENED" },
+  { "id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "dataProducerUid": "CHE101000001", "dataProducerBur": "A12345678", "change": "CREATED" },
+  { "id": "9b2d4f1a-3c5e-4a7b-8d6f-1e2a3b4c5d6e", "dataProducerUid": "CHE101000001", "dataProducerBur": "A12345679", "change": "REOPENED" }
 ]
 ```
 
-`isCreated` is `false` if the consent request already existed.
+`change` tells you what the call did to each consent request:
+
+| Change      | Meaning                                                                                       |
+|-------------|-----------------------------------------------------------------------------------------------|
+| `CREATED`   | The consent request did not exist and was created.                                            |
+| `REOPENED`  | The consent request was withdrawn and is open again.                                          |
+| `EXISTING` | The consent request already existed and was not withdrawn, so the call did not open it again. |
 
 New consent requests start in state `OPENED`, or `LEGALLY_PERMITTED` if none of the data products requires
 consent. The producer then grants or declines consent in the agridata.ch web or mobile application.
+
+#### UID-based and BUR-based consent requests
+
+Once a UID has BUR-based consent requests, the state of its UID-based consent request is always derived from them:
+
+- A withdrawn UID-based consent request is then not reopened by calling this endpoint without BURs. Reopen at least
+  one of its BUR-based consent requests instead; the UID-based one follows automatically and is reported as
+  `REOPENED`.
+- If you add the first BUR to a UID-based consent request the producer has already granted or declined, the
+  UID-based consent request is set back to `OPENED`, as its state now follows the new BUR-based consent request. It
+  is reported as `EXISTING`, since it was not withdrawn.
 
 ### List the consent requests of a data request
 
@@ -401,15 +433,20 @@ Returns all consent requests of your data request, paginated.
 }
 ```
 
-### Withdraw a consent request
+### Withdraw or reopen a consent request
 
 ```
 PUT https://api.agridata.ch/api/agreement/v1/consent-requests/{consentRequestId}/status
 ```
 
-As a data consumer, the only status change you can make is to **withdraw** a consent request, e.g. when you no
-longer need a producer's data. The producer's decisions (`GRANTED`, `DECLINED`) can only be changed by the
-producer.
+As a data consumer, you can make two status changes:
+
+- **Withdraw** a consent request (`WITHDRAWN`), e.g. when you no longer need a producer's data.
+- **Reopen** a withdrawn consent request (`OPENED`). Alternatively, use
+  [Create or open consent requests for a producer](#create-or-reopen-consent-requests-for-a-producer).
+
+The producer's decisions (`GRANTED`, `DECLINED`) can only be changed by the producer. The data request must be
+`ACTIVE`, `PAUSED` or `TERMINATION_PENDING`.
 
 **Request body:** the new status as a JSON string:
 
@@ -419,10 +456,11 @@ producer.
 
 **Response:** HTTP 204 on success.
 
-- Only consent requests in state `OPENED`, `GRANTED` or `DECLINED` can be withdrawn; any other transition returns
-  HTTP 400.
-- A UID-based consent request cannot be withdrawn directly while BUR-based consent requests exist for that UID —
-  withdraw the BUR-based consent requests instead; the UID-based one follows automatically.
+- Only consent requests in state `OPENED`, `GRANTED` or `DECLINED` can be withdrawn, and only `WITHDRAWN` ones can
+  be reopened; any other transition returns HTTP 400.
+- A UID-based consent request cannot be withdrawn or reopened directly while BUR-based consent requests exist for
+  that UID (HTTP 400). Change the BUR-based consent requests instead; the UID-based one follows automatically. It is
+  only withdrawn once all its BUR-based consent requests are withdrawn.
 - Once withdrawn, data retrieval for that producer returns HTTP 403.
 
 ---
